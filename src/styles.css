@@ -20,9 +20,9 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text); height: 100%; overscroll-behavior: none; }
+html, body { margin: 0; background: var(--bg); color: var(--text); height: var(--app-h, 100%); overflow: hidden; overscroll-behavior: none; }
 body { font-family: var(--ui); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
-#root { height: 100%; }
+#root { height: var(--app-h, 100%); }
 a { color: var(--green); text-decoration: none; }
 button { font: inherit; color: inherit; }
 input { font: inherit; }

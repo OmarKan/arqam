@@ -17,6 +17,21 @@ registerSW({ immediate: true });
 // Ask Safari to keep this app's storage; Home Screen apps are usually granted it.
 navigator.storage?.persist?.().catch(() => {});
 
+// iOS Home Screen apps can report a page height that is short by the status bar,
+// leaving an empty strip at the bottom. In standalone mode the app always fills
+// the whole screen, so size it to the screen itself.
+const standalone =
+  matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+function fitHeight() {
+  if (!standalone) return;
+  const portrait = innerHeight >= innerWidth;
+  const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  document.documentElement.style.setProperty('--app-h', `${Math.max(full, innerHeight)}px`);
+}
+fitHeight();
+addEventListener('resize', fitHeight);
+addEventListener('orientationchange', () => setTimeout(fitHeight, 300));
+
 snapshotBeforeMigration()
   .catch(() => {})
   .finally(() => {
