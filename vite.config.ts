@@ -9,12 +9,12 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       injectRegister: false,
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'أرقام',
-        short_name: 'أرقام',
+        name: 'أرقم',
+        short_name: 'أرقم',
         description: 'متابعة حفظ القرآن الكريم ومراجعته',
         lang: 'ar',
         dir: 'rtl',
