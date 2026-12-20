@@ -1,12 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { detectSheet, importMemorizations, importRevisions } from '../src/lib/importSheet';
 import { computeStats, currentJuz, currentSora, defaultRange, memorizedInSora } from '../src/lib/stats';
 
-const memCsv = readFileSync(new URL('./fixtures/Recitation Logs.csv', import.meta.url), 'utf8');
-const revCsv = readFileSync(new URL('./fixtures/Revision Logs.csv', import.meta.url), 'utf8');
+// The real Sheet exports are personal data, so they stay out of the repository (tests/fixtures is
+// git-ignored). Put both CSVs there to run these checks; without them this block is skipped.
+const memUrl = new URL('./fixtures/Recitation Logs.csv', import.meta.url);
+const revUrl = new URL('./fixtures/Revision Logs.csv', import.meta.url);
+const haveSheet = existsSync(memUrl) && existsSync(revUrl);
+const memCsv = haveSheet ? readFileSync(memUrl, 'utf8') : '';
+const revCsv = haveSheet ? readFileSync(revUrl, 'utf8') : '';
 
-describe('Google Sheet import', () => {
+describe.skipIf(!haveSheet)('Google Sheet import', () => {
   const mems = importMemorizations(memCsv);
   const revs = importRevisions(revCsv);
 
