@@ -109,6 +109,17 @@ export function defaultRange(st: Stats): DefaultRange {
   return { start: Math.max(FIRST_REVISION_PAGE, end - 7), end, reason: 'last8', sora, soraCount };
 }
 
+/**
+ * The range filled in when a Sora is picked for revision (Omar, 20 Dec 2026): the whole Sora when
+ * it is completely memorized, otherwise from its first page to the last memorized page.
+ */
+export function soraRange(st: Stats, sora: Sora): { start: number; end: number } {
+  const start = Math.max(FIRST_REVISION_PAGE, sora.start);
+  const complete = memorizedInSora(st, sora) === sora.pages;
+  const end = complete ? sora.end : Math.min(sora.end, st.lastPage);
+  return { start, end: Math.max(start, end) };
+}
+
 /** Days since the page was last revised, or memorized if that is more recent; null if neither. */
 export function pageAge(st: Stats, page: number): number | null {
   const last = st.revsByPage.get(page)?.[0]?.rev.at ?? 0;

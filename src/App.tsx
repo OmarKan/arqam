@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { NavCtx, StatsCtx, TabBar, type Nav, type SheetSpec, type Tab } from './components/ui';
+import { NavCtx, StatsCtx, TabBar, type Nav, type SetupRange, type SheetSpec, type Tab } from './components/ui';
 import { startTicker, useActive } from './lib/active';
 import { db } from './lib/db';
 import { computeStats } from './lib/stats';
@@ -17,7 +17,7 @@ export default function App() {
   const [tab, setTabState] = useState<Tab>(() => (act.rev ? 'rev' : act.mem ? 'mem' : 'home'));
   const [sheets, setSheets] = useState<SheetSpec[]>([]);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [setupRange, setSetupRange] = useState<{ start: number; end: number } | null>(null);
+  const [setupRange, setSetupRange] = useState<SetupRange | null>(null);
   const [homeScroll, setHomeScroll] = useState<string | null>(null);
 
   useEffect(() => startTicker(), []);

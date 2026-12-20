@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { detectSheet, importMemorizations, importRevisions } from '../src/lib/importSheet';
-import { computeStats, currentJuz, currentSora, defaultRange, memorizedInSora } from '../src/lib/stats';
+import { soras } from '../src/lib/quran';
+import { computeStats, currentJuz, currentSora, defaultRange, memorizedInSora, soraRange } from '../src/lib/stats';
 
 // The real Sheet exports are personal data, so they stay out of the repository (tests/fixtures is
 // git-ignored). Put both CSVs there to run these checks; without them this block is skipped.
@@ -99,5 +100,25 @@ describe('Al-Fatiha is never revised', () => {
     const revs = importRevisions('Date,Start Page,End Page,Recitation Time (Minutes)\n1/1/26 10:00AM,1,3,03:00\n');
     expect(revs[0].start).toBe(2);
     expect(revs[0].pages.map((p) => p.page)).toEqual([2, 3]);
+  });
+});
+
+describe('picking a Sora for revision', () => {
+  const at = Date.now();
+  const upTo = (n: number) => Array.from({ length: n - 1 }, (_, i) => ({ page: i + 2, at, sec: null }));
+  const st = computeStats(upTo(240), []);
+
+  it('uses the whole Sora when it is completely memorized', () => {
+    const hud = soras.find((s) => s.name === 'هود')!;
+    expect(soraRange(st, hud)).toEqual({ start: 221, end: 235 });
+  });
+
+  it('stops at the last memorized page when the Sora is not complete', () => {
+    const yusuf = soras.find((s) => s.name === 'يوسف')!;
+    expect(soraRange(st, yusuf)).toEqual({ start: 235, end: 240 });
+  });
+
+  it('never includes Al-Fatiha', () => {
+    expect(soraRange(st, soras[0]).start).toBe(2);
   });
 });

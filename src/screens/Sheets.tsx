@@ -8,7 +8,7 @@ import { db, getMeta, MISTAKE_SHORT, setMeta, type Mistakes, type Revision } fro
 import { ar, dateLabel, dateTime, daysAgo, daysBetween, dur, durShort, fullDate, pagesPhrase, parseDur, timeLabel, toWestern } from '../lib/format';
 import { detectSheet, importSheet, type ImportResult, type SheetKind } from '../lib/importSheet';
 import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, soraNamesOnPage, soras, sorasOnPage, TOTAL_PAGES } from '../lib/quran';
-import { computeStats, defaultRange, memorizedInSora, soraStats } from '../lib/stats';
+import { computeStats, defaultRange, memorizedInSora, soraRange, soraStats } from '../lib/stats';
 
 export function SheetHost({ spec }: { spec: SheetSpec }) {
   switch (spec.t) {
@@ -131,7 +131,7 @@ function SoraDetail({ n }: { n: number }) {
   const canRevise = ss.memorized > 0 && sora.end >= FIRST_REVISION_PAGE;
   const revise = () => {
     nav.closeAll();
-    if (!rev) nav.setSetupRange({ start: Math.min(sora.start, st.lastPage), end: Math.min(sora.end, st.lastPage) });
+    if (!rev) nav.setSetupRange({ ...soraRange(st, sora), sora: sora.n });
     nav.setTab('rev');
   };
   return (
@@ -209,7 +209,7 @@ function SoraList({ pick }: { pick: boolean }) {
   const nav = useNav();
   const [q, setQ] = useState('');
   const selRef = useRef<HTMLButtonElement>(null);
-  const selected = pick ? firstSoraOfPage(nav.setupRange?.start ?? defaultRange(st).start).n : 0;
+  const selected = pick ? nav.setupRange?.sora ?? firstSoraOfPage(nav.setupRange?.start ?? defaultRange(st).start).n : 0;
   const list = useMemo(() => {
     const t = toWestern(q.trim()).replace(/[أإآ]/g, 'ا');
     if (!t) return soras;
@@ -219,11 +219,8 @@ function SoraList({ pick }: { pick: boolean }) {
     selRef.current?.scrollIntoView({ block: 'center' });
   }, []);
   const choose = (n: number) => {
-    const s = soras[n - 1];
     if (!pick) { nav.open({ t: 'sora', n }); return; }
-    const cur = nav.setupRange ?? defaultRange(st);
-    const end = Math.max(cur.end, Math.min(s.end, st.lastPage));
-    nav.setSetupRange({ start: s.start, end: Math.max(s.start, end) });
+    nav.setSetupRange({ ...soraRange(st, soras[n - 1]), sora: n });
     nav.close();
   };
   return (

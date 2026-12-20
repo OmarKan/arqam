@@ -4,8 +4,8 @@ import { buzz, Confirm, Glow, useNav, useStats } from '../components/ui';
 import { active, useActive, type ActiveRev } from '../lib/active';
 import { db, MISTAKE_CHIP, MISTAKE_TYPES } from '../lib/db';
 import { ar, dur, pagesPhrase, toWestern } from '../lib/format';
-import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, soraNamesOnPage } from '../lib/quran';
-import { canRevise, defaultRange, sumMistakes } from '../lib/stats';
+import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, soraNamesOnPage, soras } from '../lib/quran';
+import { canRevise, defaultRange, memorizedInSora, soraRange, sumMistakes } from '../lib/stats';
 
 export default function Revise() {
   const { rev } = useActive();
@@ -32,7 +32,7 @@ function ReviseSetup() {
   const { start: s, end: e } = range;
   const set = (k: 'start' | 'end', v: number) => {
     v = Math.max(FIRST_REVISION_PAGE, Math.min(max, Math.round(v)));
-    const n = { ...range, [k]: v };
+    const n = { start: range.start, end: range.end, [k]: v };
     if (n.start > n.end) { if (k === 'start') n.end = n.start; else n.start = n.end; }
     nav.setSetupRange(n.start === def.start && n.end === def.end ? null : n);
   };
@@ -41,7 +41,12 @@ function ReviseSetup() {
   const vizA = Math.max(FIRST_REVISION_PAGE, e - 23);
   const viz = [];
   for (let p = vizA; p <= vizA + 23; p++) viz.push(p);
-  const startSora = firstSoraOfPage(s);
+  // The picked Sora if the range still starts on its first page, else the Sora of the start page.
+  const picked = nav.setupRange?.sora ? soras[nav.setupRange.sora - 1] : null;
+  const startSora = picked && picked.start === s ? picked : firstSoraOfPage(s);
+  // When the range is exactly what picking this Sora fills in, say so in the hint.
+  const sr = soraRange(st, startSora);
+  const soraPicked = !isDefault && sr.start === s && sr.end === e ? { complete: memorizedInSora(st, startSora) === startSora.pages } : null;
 
   const stepper = (k: 'start' | 'end', label: string, value: number) => (
     <div>
@@ -101,6 +106,11 @@ function ReviseSetup() {
               {def.reason === 'last8'
                 ? `النطاق الافتراضي: آخر ٨ صفحات، لأن سورة ${def.sora.name} فيها ${def.soraCount === 0 ? 'لا صفحات محفوظة' : def.soraCount === 1 ? 'صفحة واحدة محفوظة فقط' : `${pagesPhrase(def.soraCount)} محفوظة فقط`}.`
                 : `النطاق الافتراضي: من بداية سورة ${def.sora.name}، لأن فيها ${pagesPhrase(def.soraCount)} محفوظة.`}
+            </span>
+          ) : soraPicked ? (
+            <span>
+              {soraPicked.complete ? `سورة ${startSora.name} كاملة.` : `من بداية سورة ${startSora.name} حتى آخر صفحة محفوظة.`}{' '}
+              <button className="link" onClick={() => nav.setSetupRange(null)}>العودة للافتراضي</button>
             </span>
           ) : (
             <span>يمكن أن يتجاوز النطاق حدود السورة. <button className="link" onClick={() => nav.setSetupRange(null)}>العودة للافتراضي</button></span>

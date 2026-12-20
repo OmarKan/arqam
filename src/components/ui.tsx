@@ -12,6 +12,13 @@ export type SheetSpec =
   | { t: 'soras'; pick: boolean }
   | { t: 'import' };
 
+/** A revision range; sora is set when it came from picking a Sora (its first page may be shared). */
+export interface SetupRange {
+  start: number;
+  end: number;
+  sora?: number;
+}
+
 export interface Nav {
   tab: Tab;
   setTab: (t: Tab) => void;
@@ -20,8 +27,8 @@ export interface Nav {
   closeAll: () => void;
   toast: (msg: string) => void;
   /** Revision setup range chosen by the user; null means the default (Q12). */
-  setupRange: { start: number; end: number } | null;
-  setSetupRange: (r: { start: number; end: number } | null) => void;
+  setupRange: SetupRange | null;
+  setSetupRange: (r: SetupRange | null) => void;
   /** Scrolls the Home screen to a section. */
   homeScroll: string | null;
   setHomeScroll: (id: string | null) => void;
