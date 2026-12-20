@@ -20,7 +20,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text); height: var(--app-h, 100%); overflow: hidden; overscroll-behavior: none; }
+html, body { margin: 0; background: var(--bg); color: var(--text); height: var(--app-h, 100%); overflow: hidden; overflow-x: clip; overscroll-behavior: none; touch-action: pan-y; }
 body { font-family: var(--ui); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
 #root { height: var(--app-h, 100%); }
 a { color: var(--green); text-decoration: none; }
@@ -36,7 +36,7 @@ h1, h2, h3 { margin: 0; }
 
 /* App frame */
 .app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; }
-.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; touch-action: pan-y; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; }
 .screen-inner { position: relative; padding: calc(var(--top) + 14px) 20px calc(118px + var(--bottom)); display: flex; flex-direction: column; gap: 12px; }
 .glow { position: absolute; inset: 0; pointer-events: none; }
 .pattern { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; }
@@ -179,7 +179,7 @@ h1, h2, h3 { margin: 0; }
 }
 
 /* Revision pager */
-.pager { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px 4px; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pager { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; touch-action: pan-x pan-y; margin: 0 -20px; padding: 0 20px 4px; overscroll-behavior-x: contain; scrollbar-width: none; }
 .pager::-webkit-scrollbar { display: none; }
 .pager > .slide { flex: 0 0 calc(100% - 0px); scroll-snap-align: center; scroll-snap-stop: always; border-radius: 28px; box-sizing: border-box; }
 .mb { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 100px; padding: 14px; border-radius: 22px; color: var(--text); text-align: start; cursor: pointer; transition: transform .15s cubic-bezier(.2,.8,.2,1); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }

@@ -251,7 +251,7 @@ function SoraChips({ st }: { st: Stats }) {
         <h2>السور</h2>
         <button className="link" style={{ fontSize: 14, fontWeight: 500 }} onClick={() => nav.open({ t: 'soras', pick: false })}>كل السور</button>
       </div>
-      <div className="rise d1" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px 2px', scrollbarWidth: 'none' }}>
+      <div className="rise d1" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {list.slice(0, 20).map((s) => {
           const have = memorizedInSora(st, s);
           const ss = s === cur ? null : soraStats(st, s);
