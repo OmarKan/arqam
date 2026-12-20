@@ -4,7 +4,7 @@ import { ICalendar, IBook, IChevronLeft, IPages, IRevise, ISettings, IShield, Ri
 import { Glow, useNav, useStats } from '../components/ui';
 import { getMeta } from '../lib/db';
 import { ar, dateLabel, dateTime, daysAgo, daysBetween, dur, durShort, headerDate, pagesPhrase, pagesWord, pct, timeLabel } from '../lib/format';
-import { firstSoraOfPage, juzRange, soraNamesOnPage, soras, TOTAL_PAGES } from '../lib/quran';
+import { FIRST_REVISION_PAGE, firstSoraOfPage, juzRange, soraNamesOnPage, soras, TOTAL_PAGES } from '../lib/quran';
 import { currentJuz, currentSora, freshness, memorizedInSora, pageAge, soraStats, type Stats } from '../lib/stats';
 
 export default function Home() {
@@ -208,15 +208,18 @@ function FreshnessMap({ st }: { st: Stats }) {
             <span className="muted" style={{ fontSize: 11, textAlign: 'center' }}>{ar(r.j)}</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(21, minmax(0,1fr))', gap: 2 }}>
               {r.cells.map((p) => {
-                const mem = st.memorized.has(p);
+                // Al-Fatiha is never revised, so it is shown as a plain, untappable cell.
+                const fatiha = p < FIRST_REVISION_PAGE;
+                const mem = st.memorized.has(p) && !fatiha;
                 const next = p === st.nextPage;
                 const style = next
                   ? { outline: '1.5px dashed #3ddc97', outlineOffset: -1, background: 'transparent' }
+                  : fatiha ? { background: 'rgba(255,255,255,.16)' }
                   : mem ? css(CELL_BG[freshness(pageAge(st, p))]) : { background: 'rgba(255,255,255,.05)' };
                 const age = mem ? pageAge(st, p) : null;
                 return (
                   <button key={p} className="cell" disabled={!mem}
-                    aria-label={`الصفحة ${ar(p)}${mem ? (age === null ? '، لم تراجع' : `، ${daysAgo(age)}`) : next ? '، التالية' : ''}`}
+                    aria-label={fatiha ? 'الفاتحة، لا تدخل في المراجعة' : `الصفحة ${ar(p)}${mem ? (age === null ? '، لم تراجع' : `، ${daysAgo(age)}`) : next ? '، التالية' : ''}`}
                     onClick={() => nav.open({ t: 'page', page: p })}
                     style={{ display: 'block', aspectRatio: '1', borderRadius: 3, border: 0, padding: 0, cursor: mem ? 'pointer' : 'default', ...style }} />
                 );
@@ -240,7 +243,7 @@ function FreshnessMap({ st }: { st: Stats }) {
 function SoraChips({ st }: { st: Stats }) {
   const nav = useNav();
   const cur = st.done ? null : currentSora(st);
-  const complete = soras.filter((s) => s !== cur && memorizedInSora(st, s) === s.pages).reverse();
+  const complete = soras.filter((s) => s !== cur && s.end >= FIRST_REVISION_PAGE && memorizedInSora(st, s) === s.pages).reverse();
   const list = cur ? [cur, ...complete] : complete;
   return (
     <>

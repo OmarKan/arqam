@@ -1,6 +1,6 @@
 import type { Memorization, Mistakes, Revision } from './db';
 import { daysBetween, dayStart } from './format';
-import { firstSoraOfPage, juzOfPage, juzRange, soras, sorasOnPage, TOTAL_PAGES, type Sora } from './quran';
+import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, juzRange, soras, sorasOnPage, TOTAL_PAGES, type Sora } from './quran';
 
 /** One page's share of a revision session. */
 export interface PageRevision {
@@ -99,13 +99,14 @@ export interface DefaultRange {
  * The default revision range (Q12, Q37 to Q39): it ends at the last memorized page. It starts
  * at the current Sora's first page when that Sora has more than 5 memorized pages (the newest
  * page and a shared first page count); otherwise it is the last 8 pages, the newest included.
+ * Al-Fatiha (page 1) is never included.
  */
 export function defaultRange(st: Stats): DefaultRange {
-  const end = Math.max(1, st.lastPage);
+  const end = Math.max(FIRST_REVISION_PAGE, st.lastPage);
   const sora = currentSora(st);
   const soraCount = memorizedInSora(st, sora);
   if (soraCount > 5 && sora.start <= end) return { start: sora.start, end, reason: 'sora', sora, soraCount };
-  return { start: Math.max(1, end - 7), end, reason: 'last8', sora, soraCount };
+  return { start: Math.max(FIRST_REVISION_PAGE, end - 7), end, reason: 'last8', sora, soraCount };
 }
 
 /** Days since the page was last revised, or memorized if that is more recent; null if neither. */
@@ -173,6 +174,9 @@ export function sumMistakes(pages: { mistakes: Mistakes | null }[]): Mistakes {
   for (const p of pages) if (p.mistakes) for (let i = 0; i < 4; i++) out[i] += p.mistakes[i];
   return out;
 }
+
+/** Whether a revision can start: at least one memorized page besides Al-Fatiha. */
+export const canRevise = (st: Stats) => st.lastPage >= FIRST_REVISION_PAGE;
 
 /** Soras with at least one memorized page, in Mushaf order. */
 export function startedSoras(st: Stats): Sora[] {

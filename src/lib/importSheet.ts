@@ -105,7 +105,8 @@ export function importRevisions(text: string, notes: string[] = []): Revision[] 
     if (seen.has(key)) { notes.push(`حذف صف مراجعة مكرر: ${dt} (${s}–${e})`); continue; } // Q36
     seen.add(key);
     const at = parseDateTime(dt); // the time is when the session ended (Q34)
-    const start = Number(s);
+    // Al-Fatiha is never part of a revision.
+    const start = Math.max(2, Number(s));
     const end = Number(e);
     const sec = parseDur(time);
     if (at === null || !Number.isInteger(start) || !Number.isInteger(end) || start > end || sec === null) {

@@ -141,7 +141,7 @@ function MemorizeDone({ page, sec, onClose }: { page: number; sec: number; onClo
   const sora = firstSoraOfPage(page);
   const range = defaultRange(st);
   const n = range.end - range.start + 1;
-  const vizStart = Math.max(1, range.end - 19);
+  const vizStart = Math.max(2, range.end - 19);
   const viz = [];
   for (let p = vizStart; p <= range.end; p++) viz.push(p);
   const sparks = Array.from({ length: 12 }, (_, i) => {

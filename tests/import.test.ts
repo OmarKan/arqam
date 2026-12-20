@@ -82,3 +82,17 @@ describe('default revision range (Q12, Q37 to Q39)', () => {
     expect(defaultRange(computeStats(upTo(240), []))).toMatchObject({ start: 235, end: 240, reason: 'sora' });
   });
 });
+
+describe('Al-Fatiha is never revised', () => {
+  it('keeps page 1 out of the default range', () => {
+    const at = Date.now();
+    const mems = [2, 3, 4].map((page) => ({ page, at, sec: null }));
+    expect(defaultRange(computeStats(mems, []))).toMatchObject({ start: 2, end: 4 });
+  });
+
+  it('drops page 1 from an imported revision row', () => {
+    const revs = importRevisions('Date,Start Page,End Page,Recitation Time (Minutes)\n1/1/26 10:00AM,1,3,03:00\n');
+    expect(revs[0].start).toBe(2);
+    expect(revs[0].pages.map((p) => p.page)).toEqual([2, 3]);
+  });
+});

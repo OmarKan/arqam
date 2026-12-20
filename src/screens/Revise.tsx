@@ -4,8 +4,8 @@ import { buzz, Confirm, Glow, useNav, useStats } from '../components/ui';
 import { active, useActive, type ActiveRev } from '../lib/active';
 import { db, MISTAKE_CHIP, MISTAKE_TYPES } from '../lib/db';
 import { ar, dur, pagesPhrase, toWestern } from '../lib/format';
-import { firstSoraOfPage, juzOfPage, soraNamesOnPage } from '../lib/quran';
-import { defaultRange, sumMistakes } from '../lib/stats';
+import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, soraNamesOnPage } from '../lib/quran';
+import { canRevise, defaultRange, sumMistakes } from '../lib/stats';
 
 export default function Revise() {
   const { rev } = useActive();
@@ -15,19 +15,30 @@ export default function Revise() {
 function ReviseSetup() {
   const st = useStats();
   const nav = useNav();
+  if (!canRevise(st)) {
+    return (
+      <div className="screen">
+        <Glow />
+        <div className="screen-inner">
+          <h1 style={{ fontSize: 28, fontWeight: 700 }}>المراجعة</h1>
+          <div className="gl card muted">احفظ صفحة أولًا، ثم تبدأ مراجعتها هنا. الفاتحة لا تدخل في المراجعة.</div>
+        </div>
+      </div>
+    );
+  }
   const def = defaultRange(st);
   const range = nav.setupRange ?? { start: def.start, end: def.end };
-  const max = Math.max(1, st.lastPage);
+  const max = st.lastPage;
   const { start: s, end: e } = range;
   const set = (k: 'start' | 'end', v: number) => {
-    v = Math.max(1, Math.min(max, Math.round(v)));
+    v = Math.max(FIRST_REVISION_PAGE, Math.min(max, Math.round(v)));
     const n = { ...range, [k]: v };
     if (n.start > n.end) { if (k === 'start') n.end = n.start; else n.start = n.end; }
     nav.setSetupRange(n.start === def.start && n.end === def.end ? null : n);
   };
   const n = e - s + 1;
   const isDefault = s === def.start && e === def.end;
-  const vizA = Math.max(1, e - 23);
+  const vizA = Math.max(FIRST_REVISION_PAGE, e - 23);
   const viz = [];
   for (let p = vizA; p <= vizA + 23; p++) viz.push(p);
   const startSora = firstSoraOfPage(s);

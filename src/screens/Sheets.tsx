@@ -7,8 +7,8 @@ import { exportCsv, exportJson, restoreBackup, validateBackup, type BackupFile }
 import { db, getMeta, MISTAKE_SHORT, setMeta, type Mistakes, type Revision } from '../lib/db';
 import { ar, dateLabel, dateTime, daysAgo, daysBetween, dur, durShort, fullDate, pagesPhrase, parseDur, timeLabel, toWestern } from '../lib/format';
 import { detectSheet, importSheet, type ImportResult, type SheetKind } from '../lib/importSheet';
-import { firstSoraOfPage, juzOfPage, soraNamesOnPage, soras, sorasOnPage, TOTAL_PAGES } from '../lib/quran';
-import { computeStats, memorizedInSora, soraStats } from '../lib/stats';
+import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, soraNamesOnPage, soras, sorasOnPage, TOTAL_PAGES } from '../lib/quran';
+import { computeStats, defaultRange, memorizedInSora, soraStats } from '../lib/stats';
 
 export function SheetHost({ spec }: { spec: SheetSpec }) {
   switch (spec.t) {
@@ -128,10 +128,10 @@ function SoraDetail({ n }: { n: number }) {
   const lastFull = ss.fullRevisions[0];
   const pages = [];
   for (let p = sora.start; p <= sora.end; p++) pages.push(p);
-  const canRevise = ss.memorized > 0;
+  const canRevise = ss.memorized > 0 && sora.end >= FIRST_REVISION_PAGE;
   const revise = () => {
     nav.closeAll();
-    if (!rev) nav.setSetupRange({ start: Math.min(sora.start, st.lastPage), end: Math.min(sora.end, Math.max(st.lastPage, 1)) });
+    if (!rev) nav.setSetupRange({ start: Math.min(sora.start, st.lastPage), end: Math.min(sora.end, st.lastPage) });
     nav.setTab('rev');
   };
   return (
@@ -209,7 +209,7 @@ function SoraList({ pick }: { pick: boolean }) {
   const nav = useNav();
   const [q, setQ] = useState('');
   const selRef = useRef<HTMLButtonElement>(null);
-  const selected = pick ? firstSoraOfPage(nav.setupRange?.start ?? defaultStart(st)).n : 0;
+  const selected = pick ? firstSoraOfPage(nav.setupRange?.start ?? defaultRange(st).start).n : 0;
   const list = useMemo(() => {
     const t = toWestern(q.trim()).replace(/[أإآ]/g, 'ا');
     if (!t) return soras;
@@ -221,7 +221,7 @@ function SoraList({ pick }: { pick: boolean }) {
   const choose = (n: number) => {
     const s = soras[n - 1];
     if (!pick) { nav.open({ t: 'sora', n }); return; }
-    const cur = nav.setupRange ?? { start: defaultStart(st), end: Math.max(1, st.lastPage) };
+    const cur = nav.setupRange ?? defaultRange(st);
     const end = Math.max(cur.end, Math.min(s.end, st.lastPage));
     nav.setSetupRange({ start: s.start, end: Math.max(s.start, end) });
     nav.close();
@@ -237,7 +237,8 @@ function SoraList({ pick }: { pick: boolean }) {
       <div>
         {list.map((s) => {
           const have = memorizedInSora(st, s);
-          const dis = pick && s.start > st.lastPage;
+          // Al-Fatiha is never revised, and a Sora must have a memorized page to start from.
+          const dis = pick && (s.start > st.lastPage || s.end < FIRST_REVISION_PAGE);
           const sel = s.n === selected;
           return (
             <button key={s.n} ref={sel ? selRef : undefined} className="row-press" aria-disabled={dis} disabled={dis} onClick={() => choose(s.n)}
@@ -261,11 +262,6 @@ function SoraList({ pick }: { pick: boolean }) {
   );
 }
 
-const defaultStart = (st: ReturnType<typeof useStats>) => {
-  // Mirrors defaultRange without importing the whole object, for the picker's selection.
-  const end = Math.max(1, st.lastPage);
-  return Math.max(1, end - 7);
-};
 
 /* ---------- Session edit and delete (Q23) ---------- */
 
@@ -373,7 +369,7 @@ function RevEdit({ id }: { id: number }) {
   const totalSec = pages.reduce((a, p) => a + (parseDur(p.sec) ?? 0), 0);
   const applyRange = () => {
     const s = Number(toWestern(start)), e = Number(toWestern(end));
-    if (!Number.isInteger(s) || !Number.isInteger(e) || s < 1 || e > TOTAL_PAGES || s > e) return;
+    if (!Number.isInteger(s) || !Number.isInteger(e) || s < FIRST_REVISION_PAGE || e > TOTAL_PAGES || s > e) return;
     const byPage = new Map(pages.map((p) => [p.page, p]));
     const next: EditPage[] = [];
     for (let p = s; p <= e; p++) next.push(byPage.get(p) ?? { page: p, sec: ar('00:00'), m: r.imported ? ['', '', '', ''] : ['٠', '٠', '٠', '٠'] });
@@ -388,7 +384,7 @@ function RevEdit({ id }: { id: number }) {
   const save = async () => {
     const s = Number(toWestern(start)), e = Number(toWestern(end));
     const at = fromLocalInput(when);
-    if (!Number.isInteger(s) || !Number.isInteger(e) || s < 1 || e > TOTAL_PAGES || s > e) return setErr('نطاق الصفحات غير صحيح.');
+    if (!Number.isInteger(s) || !Number.isInteger(e) || s < FIRST_REVISION_PAGE || e > TOTAL_PAGES || s > e) return setErr(s === 1 ? 'الفاتحة لا تدخل في المراجعة؛ ابدأ من الصفحة ٢.' : 'نطاق الصفحات غير صحيح.');
     if (pages.length !== e - s + 1 || pages[0].page !== s) return setErr('اضغط «تطبيق النطاق» بعد تغيير الصفحات.');
     if (!Number.isFinite(at)) return setErr('التاريخ غير صحيح.');
     const out: Revision['pages'] = [];

@@ -49,6 +49,9 @@ export function juzRange(juz: number): [number, number] {
   return [start, end];
 }
 
+/** Al-Fatiha (page 1) counts as memorized but is never part of a revision. */
+export const FIRST_REVISION_PAGE = 2;
+
 export function clampPage(p: number): number {
   return Math.max(1, Math.min(TOTAL_PAGES, Math.round(p)));
 }
