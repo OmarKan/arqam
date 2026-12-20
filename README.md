@@ -10,7 +10,7 @@ An offline, no-login, Arabic, dark-only web app (PWA) for iPhone that tracks Qur
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # import and statistics rules, run on the real sheet exports
+npm test           # statistics rules; the import checks also run if the two Sheet CSVs are in tests/fixtures (git-ignored)
 npm run build      # static files in dist/, with the service worker for offline use
 ```
 
