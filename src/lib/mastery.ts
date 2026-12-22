@@ -119,7 +119,9 @@ export function soraMastery(st: Stats, sora: Sora): SoraMastery {
     all++;
     if (p >= FIRST_REVISION_PAGE) pages.push(pageMastery(st, p));
   }
-  const lastWhole = lastRevised(st, pages.map((p) => p.page));
+  // Al-Baqara counts as revised in full without its first page, page 2 (Omar, 22 Dec 2026).
+  const wholePages = pages.map((p) => p.page).filter((p) => !(sora.n === 2 && p === 2));
+  const lastWhole = lastRevised(st, wholePages.length ? wholePages : pages.map((p) => p.page));
   return {
     sora,
     pages,

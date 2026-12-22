@@ -94,4 +94,10 @@ describe('Sora mastery', () => {
     expect(revisedColor(61)).toBe('var(--red)');
     expect(revisedColor(null)).toBe('var(--red)');
   });
+
+  it('counts Al-Baqara revised without page 2', () => {
+    const st = computeStats(mems, [rev(1, 3, 49, 5000, 50, 0)], 9000);
+    expect(soraMastery(st, soras[1]).lastWhole?.at).toBe(5000);
+    expect(soraMastery(st, soras[1]).grade).toBeNull(); // page 2 is still graded, and it has no session
+  });
 });
