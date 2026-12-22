@@ -2,8 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavCtx, StatsCtx, TabBar, type Nav, type SetupRange, type SheetSpec, type Tab } from './components/ui';
 import { startTicker, useActive } from './lib/active';
-import { db } from './lib/db';
+import { db, getMeta } from './lib/db';
 import { computeStats } from './lib/stats';
+import { normalizeMastery } from './lib/mastery';
 import Home from './screens/Home';
 import Memorize from './screens/Memorize';
 import Revise from './screens/Revise';
@@ -34,7 +35,9 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toastMsg]);
 
-  const stats = useMemo(() => computeStats(mems ?? [], revs ?? [], now), [mems, revs, now]);
+  const masteryRaw = useLiveQuery(() => getMeta<unknown>('mastery', null), [], null);
+  const mastery = useMemo(() => normalizeMastery(masteryRaw), [masteryRaw]);
+  const stats = useMemo(() => computeStats(mems ?? [], revs ?? [], now, mastery), [mems, revs, now, mastery]);
 
   const setTab = useCallback((t: Tab) => {
     setTabState(t);

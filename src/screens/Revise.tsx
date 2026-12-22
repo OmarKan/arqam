@@ -146,6 +146,7 @@ function NumberInput({ id, value, onCommit }: { id: string; value: number; onCom
 
 function ReviseSession({ rev }: { rev: ActiveRev }) {
   const nav = useNav();
+  const { mastery } = useStats();
   const pager = useRef<HTMLDivElement>(null);
   const [bump, setBump] = useState<{ j: number; c: string } | null>(null);
   const [hold, setHold] = useState(-1);
@@ -209,8 +210,8 @@ function ReviseSession({ rev }: { rev: ActiveRev }) {
     nav.setTab('home');
   };
 
-  const pageGrades = rev.pages.map((p) => pageGrade(Math.round(p.sec), p.m));
-  const rangeGrade = groupGrade(pageGrades);
+  const pageGrades = rev.pages.map((p) => pageGrade(Math.round(p.sec), p.m, mastery));
+  const rangeGrade = groupGrade(pageGrades, mastery);
   const by = sumMistakes(rev.pages.map((p) => ({ mistakes: p.m })));
   const mx = Math.max(1, ...by);
   const slow = rev.pages.reduce((a, x) => (x.sec > a.sec ? x : a), rev.pages[0]);

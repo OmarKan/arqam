@@ -10,7 +10,7 @@ export interface BackupFile {
   settings: Record<string, unknown>;
 }
 
-const SETTINGS_KEYS = ['remind', 'importedAt', 'importCounts'];
+const SETTINGS_KEYS = ['remind', 'importedAt', 'importCounts', 'mastery'];
 
 const stamp = () => {
   const d = new Date();

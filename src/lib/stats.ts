@@ -1,4 +1,5 @@
 import type { Memorization, Mistakes, Revision } from './db';
+import { DEFAULT_MASTERY, type MasteryConfig } from './mastery';
 import { daysBetween, dayStart } from './format';
 import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, juzRange, soras, sorasOnPage, TOTAL_PAGES, type Sora } from './quran';
 
@@ -27,9 +28,11 @@ export interface Stats {
   /** Average page seconds of the latest revision; used for estimates. */
   recentPageAvg: number;
   done: boolean;
+  /** درجة الإتقان rules from Settings. */
+  mastery: MasteryConfig;
 }
 
-export function computeStats(mems: Memorization[], revs: Revision[], now = Date.now()): Stats {
+export function computeStats(mems: Memorization[], revs: Revision[], now = Date.now(), mastery: MasteryConfig = DEFAULT_MASTERY): Stats {
   // Al-Fatiha counts as memorized (Q2).
   const memorized = new Set<number>([1]);
   const memByPage = new Map<number, Memorization>();
@@ -71,6 +74,7 @@ export function computeStats(mems: Memorization[], revs: Revision[], now = Date.
     memorizationsDesc,
     recentPageAvg,
     done: nextPage > TOTAL_PAGES,
+    mastery,
   };
 }
 

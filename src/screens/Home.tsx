@@ -330,7 +330,7 @@ function Sessions({ st }: { st: Stats }) {
         out.push({
           key: 'r' + r.id, kind: 'r', id: r.id!, at: r.at, imported: !!r.imported,
           title: `مراجعة ${ar(r.start)}–${ar(r.end)}`, sub: `${firstSoraOfPage(r.start).name} · ${dateTime(r.at, st.now)}`,
-          dur: dur(r.sec), sub2: `${durShort(r.sec / r.pages.length)} للصفحة`, grade: r.imported ? undefined : sessionGrade(r.pages),
+          dur: dur(r.sec), sub2: `${durShort(r.sec / r.pages.length)} للصفحة`, grade: r.imported ? undefined : sessionGrade(r.pages, st.mastery),
         });
     return out.sort((a, b) => b.at - a.at);
   }, [f, st]);

@@ -53,35 +53,76 @@ export const GRADE_COLORS = ['#ff8a80', '#d9b66f', '#7cc7ee', '#3ddc97'] as cons
 
 export const mistakeCount = (m: Mistakes) => m[0] + m[1] + m[2] + m[3];
 
+/** What a page grade is based on. */
+export type GradeBasis = 'both' | 'time' | 'mistakes';
+
 /**
- * A page: متقن no mistakes and ≤ 52 s; ممتاز at most 1 mistake and ≤ 55 s;
- * جيد at most 3 mistakes and ≤ 60 s; ضعيف otherwise.
- * null when the session has no mistake counts (imported from the sheet) or no time.
+ * The grading rules, editable in Settings and saved under meta key 'mastery'.
+ * page and sora are indexed by grade - 1: [جيد, ممتاز, متقن].
  */
-export function pageGrade(sec: number, mistakes: Mistakes | null): Grade | null {
+export interface MasteryConfig {
+  basis: GradeBasis;
+  /** Per level: the most seconds and the most mistakes a page may have. */
+  page: [PageLimit, PageLimit, PageLimit];
+  /** Per level: the share of pages (percent) that must be at that level or better. */
+  sora: [number, number, number];
+}
+export interface PageLimit { sec: number; mistakes: number }
+
+/** Omar's rules of 22 Dec 2026. */
+export const DEFAULT_MASTERY: MasteryConfig = {
+  basis: 'both',
+  page: [{ sec: 60, mistakes: 3 }, { sec: 55, mistakes: 1 }, { sec: 52, mistakes: 0 }],
+  sora: [90, 90, 95],
+};
+
+/** A saved config, with anything missing or invalid replaced by the default. */
+export function normalizeMastery(v: unknown): MasteryConfig {
+  const d = DEFAULT_MASTERY;
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<MasteryConfig>;
+  const num = (x: unknown, def: number, min: number, max: number) =>
+    typeof x === 'number' && Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x))) : def;
+  return {
+    basis: o.basis === 'time' || o.basis === 'mistakes' ? o.basis : 'both',
+    page: d.page.map((l, i) => ({
+      sec: num(o.page?.[i]?.sec, l.sec, 1, 3600),
+      mistakes: num(o.page?.[i]?.mistakes, l.mistakes, 0, 99),
+    })) as MasteryConfig['page'],
+    sora: d.sora.map((p, i) => num(o.sora?.[i], p, 1, 100)) as MasteryConfig['sora'],
+  };
+}
+
+/**
+ * A page, by default: متقن no mistakes and ≤ 52 s; ممتاز at most 1 mistake and ≤ 55 s;
+ * جيد at most 3 mistakes and ≤ 60 s; ضعيف otherwise. The basis can drop time or mistakes.
+ * null when the session has no mistake counts (imported from the sheet; Omar chose to keep
+ * those ungraded) or no time.
+ */
+export function pageGrade(sec: number, mistakes: Mistakes | null, cfg: MasteryConfig = DEFAULT_MASTERY): Grade | null {
   if (!mistakes || !(sec > 0)) return null;
   const m = mistakeCount(mistakes);
-  if (m === 0 && sec <= 52) return 3;
-  if (m <= 1 && sec <= 55) return 2;
-  if (m <= 3 && sec <= 60) return 1;
+  for (const g of [3, 2, 1] as const) {
+    const l = cfg.page[g - 1];
+    if ((cfg.basis === 'mistakes' || sec <= l.sec) && (cfg.basis === 'time' || m <= l.mistakes)) return g;
+  }
   return 0;
 }
 
 /**
  * A group of pages (a Sora or a session's range). A page counts toward a level when it is at
- * that level or better:
+ * that level or better. By default:
  * متقن ≥ 95% متقن and none below ممتاز; ممتاز ≥ 90% ممتاز or better and none below جيد;
- * جيد ≥ 90% جيد or better and none ضعيف; ضعيف otherwise.
+ * جيد ≥ 90% جيد or better and none ضعيف; ضعيف otherwise. The percentages come from the config.
  * null when any page has no grade.
  */
-export function groupGrade(grades: (Grade | null)[]): Grade | null {
+export function groupGrade(grades: (Grade | null)[], cfg: MasteryConfig = DEFAULT_MASTERY): Grade | null {
   if (!grades.length || grades.some((g) => g === null)) return null;
   const gs = grades as Grade[];
-  const share = (lvl: Grade) => gs.filter((g) => g >= lvl).length / gs.length;
+  const share = (lvl: Grade) => (gs.filter((g) => g >= lvl).length / gs.length) * 100;
   const min = Math.min(...gs);
-  if (share(3) >= 0.95 && min >= 2) return 3;
-  if (share(2) >= 0.9 && min >= 1) return 2;
-  if (share(1) >= 0.9 && min >= 1) return 1;
+  if (share(3) >= cfg.sora[2] && min >= 2) return 3;
+  if (share(2) >= cfg.sora[1] && min >= 1) return 2;
+  if (share(1) >= cfg.sora[0] && min >= 1) return 1;
   return 0;
 }
 
@@ -97,7 +138,7 @@ export interface PageMastery {
 export function pageMastery(st: Stats, page: number): PageMastery {
   const last = st.revsByPage.get(page)?.[0];
   if (!last) return { page, rev: null, sec: null, mistakes: null, grade: null };
-  return { page, rev: last.rev, sec: last.sec, mistakes: last.mistakes, grade: pageGrade(last.sec, last.mistakes) };
+  return { page, rev: last.rev, sec: last.sec, mistakes: last.mistakes, grade: pageGrade(last.sec, last.mistakes, st.mastery) };
 }
 
 export interface SoraMastery {
@@ -126,15 +167,15 @@ export function soraMastery(st: Stats, sora: Sora): SoraMastery {
     sora,
     pages,
     graded: pages.filter((p) => p.grade !== null).length,
-    grade: groupGrade(pages.map((p) => p.grade)),
+    grade: groupGrade(pages.map((p) => p.grade), st.mastery),
     lastWhole,
     complete: all === sora.pages,
   };
 }
 
 /** Grade of one revision session's range, from that session's own pages. */
-export function sessionGrade(pages: { sec: number; mistakes: Mistakes | null }[]): Grade | null {
-  return groupGrade(pages.map((p) => pageGrade(p.sec, p.mistakes)));
+export function sessionGrade(pages: { sec: number; mistakes: Mistakes | null }[], cfg: MasteryConfig = DEFAULT_MASTERY): Grade | null {
+  return groupGrade(pages.map((p) => pageGrade(p.sec, p.mistakes, cfg)), cfg);
 }
 
 /** Soras with at least one memorized page that can be revised, grouped by the Juz' they start in. */

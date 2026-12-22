@@ -12,6 +12,7 @@ export type SheetSpec =
   | { t: 'soras'; pick: boolean }
   | { t: 'import' }
   | { t: 'mastery' }
+  | { t: 'masterySettings' }
   | { t: 'masterySora'; n: number };
 
 /** A revision range; sora is set when it came from picking a Sora (its first page may be shared). */

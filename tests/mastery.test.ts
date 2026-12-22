@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Mistakes, Revision } from '../src/lib/db';
-import { groupGrade, lastRevised, revisedColor, masteryByJuz, pageGrade, sessionGrade, soraMastery } from '../src/lib/mastery';
+import { DEFAULT_MASTERY, normalizeMastery, groupGrade, lastRevised, revisedColor, masteryByJuz, pageGrade, sessionGrade, soraMastery } from '../src/lib/mastery';
 import { soras } from '../src/lib/quran';
 import { computeStats } from '../src/lib/stats';
 
@@ -99,5 +99,27 @@ describe('Sora mastery', () => {
     const st = computeStats(mems, [rev(1, 3, 49, 5000, 50, 0)], 9000);
     expect(soraMastery(st, soras[1]).lastWhole?.at).toBe(5000);
     expect(soraMastery(st, soras[1]).grade).toBeNull(); // page 2 is still graded, and it has no session
+  });
+});
+
+describe('configurable rules', () => {
+  it('can grade on time or mistakes alone', () => {
+    const time = { ...DEFAULT_MASTERY, basis: 'time' as const };
+    expect(pageGrade(50, M(5), time)).toBe(3);
+    const mis = { ...DEFAULT_MASTERY, basis: 'mistakes' as const };
+    expect(pageGrade(200, M(0), mis)).toBe(3);
+    expect(pageGrade(200, M(2), mis)).toBe(1);
+    expect(pageGrade(50, null, time)).toBeNull(); // imported stays ungraded
+  });
+  it('uses the saved limits and percentages', () => {
+    const c = normalizeMastery({ page: [{ sec: 90, mistakes: 5 }, { sec: 70, mistakes: 2 }, { sec: 60, mistakes: 0 }], sora: [50, 80, 100] });
+    expect(pageGrade(60, M(0), c)).toBe(3);
+    expect(pageGrade(65, M(2), c)).toBe(2);
+    expect(groupGrade([3, 3, 3, 2], c)).toBe(2); // متقن needs 100%
+    expect(groupGrade([3, 3, 3, 3], c)).toBe(3);
+  });
+  it('falls back to the defaults for missing or bad values', () => {
+    expect(normalizeMastery(null)).toEqual(DEFAULT_MASTERY);
+    expect(normalizeMastery({ basis: 'x', sora: [-5, 'a', 400] }).sora).toEqual([1, 90, 100]);
   });
 });

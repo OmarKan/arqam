@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AyahFrame, ICheck, IDownload, IRevise, ISearch, ITable, ITrash, IUpload, Ring, IInfo } from '../components/icons';
-import { GradeBadge, MasterySheet, MasterySoraSheet } from '../components/Mastery';
+import { AyahFrame, IAward, IChevronLeft, ICheck, IDownload, IRevise, ISearch, ITable, ITrash, IUpload, Ring, IInfo } from '../components/icons';
+import { GradeBadge, MasterySettingsSheet, MasterySheet, MasterySoraSheet } from '../components/Mastery';
 import { pageMastery, revisedColor, soraMastery } from '../lib/mastery';
 import { CloseBtn, Confirm, Sheet, useNav, useStats, type SheetSpec } from '../components/ui';
 import { useActive } from '../lib/active';
@@ -22,6 +22,7 @@ export function SheetHost({ spec }: { spec: SheetSpec }) {
     case 'settings': return <Settings />;
     case 'import': return <ImportSheet />;
     case 'mastery': return <MasterySheet />;
+    case 'masterySettings': return <MasterySettingsSheet />;
     case 'masterySora': return <MasterySoraSheet n={spec.n} />;
   }
 }
@@ -526,6 +527,15 @@ function Settings() {
           </div>
           <div className="li kv"><span className="muted">المصحف</span><b>مصحف المدينة · {ar(TOTAL_PAGES)} صفحة</b></div>
           <div className="li kv"><span className="muted">بداية يوم الحفظ</span><b>منتصف الليل</b></div>
+        </div>
+
+        <b style={{ margin: '0 4px -6px' }}>درجة الإتقان</b>
+        <div className="gl list">
+          <button style={rowBtn} className="row-press" onClick={() => nav.open({ t: 'masterySettings' })}>
+            <IAward size={22} style={{ color: 'var(--gold)' }} />
+            <div style={{ flex: 1 }}><b style={{ fontWeight: 500 }}>قواعد التقدير</b><div className="muted" style={{ fontSize: 13 }}>المدة والأخطاء للصفحة، والنسب للسورة</div></div>
+            <IChevronLeft size={20} className="muted" />
+          </button>
         </div>
 
         <b style={{ margin: '0 4px -6px' }}>المظهر</b>

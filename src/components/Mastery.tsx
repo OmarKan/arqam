@@ -1,5 +1,7 @@
-import { revisedColor, GRADE_COLORS, GRADE_NAMES, masteryByJuz, mistakeCount, soraMastery, type Grade } from '../lib/mastery';
-import { ar, dateLabel, daysAgo, daysBetween, durShort } from '../lib/format';
+import { DEFAULT_MASTERY, normalizeMastery, revisedColor, type GradeBasis, type MasteryConfig, GRADE_COLORS, GRADE_NAMES, masteryByJuz, mistakeCount, soraMastery, type Grade } from '../lib/mastery';
+import { useEffect, useState } from 'react';
+import { setMeta } from '../lib/db';
+import { ar, dateLabel, daysAgo, daysBetween, durShort, toWestern } from '../lib/format';
 import { soras, soraNamesOnPage } from '../lib/quran';
 import { CloseBtn, Sheet, useNav, useStats } from './ui';
 
@@ -12,6 +14,18 @@ export function GradeBadge({ g, size = 13 }: { g: Grade | null; size?: number })
       {g === null ? 'بلا تقدير' : GRADE_NAMES[g]}
     </span>
   );
+}
+
+/** The page rules in words, e.g. "متقن: ٠ أخطاء و٥٢ ث أو أقل · …". */
+export function rulesText(cfg: MasteryConfig): string {
+  const lv = ([3, 2, 1] as const).map((g) => {
+    const l = cfg.page[g - 1];
+    const parts = [];
+    if (cfg.basis !== 'time') parts.push(`${ar(l.mistakes)} أخطاء على الأكثر`);
+    if (cfg.basis !== 'mistakes') parts.push(`${ar(l.sec)} ثانية أو أقل`);
+    return `${GRADE_NAMES[g]}: ${parts.join(' و')}`;
+  });
+  return [...lv, 'ضعيف: غير ذلك.'].join(' · ');
 }
 
 const IMPORT_NOTE = 'الجلسات المستوردة من الجدول ليس فيها عدد الأخطاء، فلا تُقدَّر صفحاتها حتى تُراجع في التطبيق.';
@@ -122,9 +136,103 @@ export function MasterySoraSheet({ n }: { n: number }) {
         </table>
       </div>
       <div className="muted" style={{ fontSize: 12, margin: '0 4px', lineHeight: 1.7 }}>
-        متقن: بلا أخطاء و٥٢ ثانية أو أقل · ممتاز: خطأ واحد على الأكثر و٥٥ ثانية أو أقل · جيد: ٣ أخطاء على الأكثر ودقيقة على الأكثر · ضعيف: غير ذلك.
+        {rulesText(st.mastery)}
         {m.graded < m.pages.length && <> {IMPORT_NOTE}</>}
       </div>
     </Sheet>
+  );
+}
+
+/* ---------- Settings: درجة الإتقان rules ---------- */
+
+export function MasterySettingsSheet() {
+  const st = useStats();
+  const nav = useNav();
+  const cfg = st.mastery;
+  const save = (c: MasteryConfig) => setMeta('mastery', normalizeMastery(c));
+  const isDefault = JSON.stringify(cfg) === JSON.stringify(DEFAULT_MASTERY);
+  const bases: [GradeBasis, string][] = [['both', 'المدة والأخطاء'], ['time', 'المدة فقط'], ['mistakes', 'الأخطاء فقط']];
+  const levels = [3, 2, 1] as const;
+  return (
+    <Sheet labelId="mset-t" onClose={nav.close} tall title={<span id="mset-t">درجة الإتقان</span>}>
+      <b style={{ margin: '0 4px -6px' }}>الصفحة الواحدة</b>
+      <div className="seg" role="radiogroup" aria-label="أساس التقدير">
+        {bases.map(([k, l]) => (
+          <button key={k} role="radio" aria-selected={cfg.basis === k} aria-checked={cfg.basis === k} onClick={() => save({ ...cfg, basis: k })}>{l}</button>
+        ))}
+      </div>
+      <div className="gl list">
+        <div className="li muted" style={{ fontSize: 12, minHeight: 36 }}>
+          <span style={{ flex: 1 }}>الدرجة</span>
+          {cfg.basis !== 'mistakes' && <span style={{ width: 92, textAlign: 'center' }}>أقصى مدة (ث)</span>}
+          {cfg.basis !== 'time' && <span style={{ width: 92, textAlign: 'center' }}>أقصى أخطاء</span>}
+        </div>
+        {levels.map((g) => {
+          const l = cfg.page[g - 1];
+          const set = (k: 'sec' | 'mistakes', v: number) => {
+            const page = cfg.page.map((x, i) => (i === g - 1 ? { ...x, [k]: v } : x)) as MasteryConfig['page'];
+            save({ ...cfg, page });
+          };
+          return (
+            <div key={g} className="li">
+              <span style={{ flex: 1 }}><GradeBadge g={g} /></span>
+              {cfg.basis !== 'mistakes' && <NumField label={`أقصى مدة لدرجة ${GRADE_NAMES[g]}`} value={l.sec} min={1} max={3600} onCommit={(v) => set('sec', v)} />}
+              {cfg.basis !== 'time' && <NumField label={`أقصى أخطاء لدرجة ${GRADE_NAMES[g]}`} value={l.mistakes} min={0} max={99} onCommit={(v) => set('mistakes', v)} />}
+            </div>
+          );
+        })}
+        <div className="li"><span style={{ flex: 1 }}><GradeBadge g={0} /></span><span className="muted" style={{ fontSize: 13 }}>غير ذلك</span></div>
+      </div>
+
+      <b style={{ margin: '4px 4px -6px' }}>السورة ونطاق المراجعة</b>
+      <div className="gl list">
+        <div className="li muted" style={{ fontSize: 12, minHeight: 36 }}>
+          <span style={{ flex: 1 }}>الدرجة</span><span style={{ width: 92, textAlign: 'center' }}>أقل نسبة صفحات</span>
+        </div>
+        {levels.map((g) => (
+          <div key={g} className="li">
+            <div style={{ flex: 1 }}>
+              <GradeBadge g={g} />
+              <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                صفحات «{GRADE_NAMES[g]}» أو أعلى{g === 3 ? '، ولا صفحة أقل من ممتاز' : g === 2 ? '، ولا صفحة أقل من جيد' : '، ولا صفحة ضعيفة'}
+              </div>
+            </div>
+            <NumField label={`نسبة صفحات ${GRADE_NAMES[g]}`} value={cfg.sora[g - 1]} min={1} max={100} suffix="٪"
+              onCommit={(v) => save({ ...cfg, sora: cfg.sora.map((x, i) => (i === g - 1 ? v : x)) as MasteryConfig['sora'] })} />
+          </div>
+        ))}
+        <div className="li"><span style={{ flex: 1 }}><GradeBadge g={0} /></span><span className="muted" style={{ fontSize: 13 }}>غير ذلك</span></div>
+      </div>
+
+      <div className="muted" style={{ fontSize: 12, margin: '0 4px', lineHeight: 1.7 }}>
+        تُحسب الدرجات من الجلسات المحفوظة، فتغيير القواعد لا يغيّر أي بيانات ويمكن الرجوع عنه. {IMPORT_NOTE}
+      </div>
+      <button className="btn btn-soft" disabled={isDefault} onClick={() => { save(DEFAULT_MASTERY); nav.toast('أُعيدت القواعد الافتراضية'); }}>
+        استعادة القواعد الافتراضية
+      </button>
+    </Sheet>
+  );
+}
+
+/** A small number box that saves on blur or Enter, clamped to [min, max]. */
+function NumField({ value, min, max, onCommit, label, suffix }: {
+  value: number; min: number; max: number; onCommit: (v: number) => void; label: string; suffix?: string;
+}) {
+  const [text, setText] = useState(ar(value));
+  useEffect(() => setText(ar(value)), [value]);
+  const commit = () => {
+    const n = Number(toWestern(text).trim());
+    if (text.trim() === '' || !Number.isFinite(n)) { setText(ar(value)); return; }
+    const v = Math.min(max, Math.max(min, Math.round(n)));
+    setText(ar(v));
+    if (v !== value) onCommit(v);
+  };
+  return (
+    <span style={{ width: 92, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+      <input aria-label={label} inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        style={{ width: 58, height: 38, textAlign: 'center', borderRadius: 12, border: '1px solid rgba(255,255,255,.12)', background: 'rgba(255,255,255,.06)', color: 'var(--text)', font: 'inherit', fontSize: 16 }} />
+      {suffix && <span className="muted">{suffix}</span>}
+    </span>
   );
 }
