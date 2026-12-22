@@ -10,7 +10,9 @@ export type SheetSpec =
   | { t: 'rev'; id: number }
   | { t: 'settings' }
   | { t: 'soras'; pick: boolean }
-  | { t: 'import' };
+  | { t: 'import' }
+  | { t: 'mastery' }
+  | { t: 'masterySora'; n: number };
 
 /** A revision range; sora is set when it came from picking a Sora (its first page may be shared). */
 export interface SetupRange {

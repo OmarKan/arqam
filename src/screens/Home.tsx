@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ICalendar, IBook, IChevronLeft, IPages, IRevise, ISettings, IShield, Ring, Star, Pattern, ICheck } from '../components/icons';
+import { IAward, ICalendar, IBook, IChevronLeft, IPages, IRevise, ISettings, IShield, Ring, Star, Pattern, ICheck } from '../components/icons';
 import { Glow, useNav, useStats } from '../components/ui';
+import { GradeBadge } from '../components/Mastery';
+import { GRADE_COLORS, GRADE_NAMES, masteryByJuz, sessionGrade, type Grade } from '../lib/mastery';
 import { getMeta } from '../lib/db';
 import { ar, dateLabel, dateTime, daysAgo, daysBetween, dur, durShort, headerDate, pagesPhrase, pagesWord, pct, timeLabel } from '../lib/format';
 import { FIRST_REVISION_PAGE, firstSoraOfPage, juzRange, soraNamesOnPage, soras, TOTAL_PAGES } from '../lib/quran';
@@ -61,6 +63,7 @@ export default function Home() {
         <GoalCard st={st} />
         <ProgressCard st={st} />
         <Tiles st={st} />
+        <MasteryEntry st={st} />
         <FreshnessMap st={st} />
         <SoraChips st={st} />
         <Sessions st={st} />
@@ -182,6 +185,30 @@ const css = (s: string) => Object.fromEntries(s.split(';').filter(Boolean).map((
   return [k.trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase()), v.join(':').trim()];
 }));
 
+/** Entry to اتقان حفظ السور (Omar, 22 Dec 2026): how many started Soras sit at each grade. */
+function MasteryEntry({ st }: { st: Stats }) {
+  const nav = useNav();
+  const all = useMemo(() => masteryByJuz(st).flatMap((r) => r.soras), [st]);
+  if (!all.length) return null;
+  const counts = ([3, 2, 1, 0] as Grade[]).map((g) => [g, all.filter((s) => s.grade === g).length] as const).filter(([, c]) => c);
+  const ungraded = all.filter((s) => s.grade === null).length;
+  return (
+    <button className="gl press rise d4" onClick={() => nav.open({ t: 'mastery' })}
+      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 20, color: 'var(--text)', textAlign: 'start', cursor: 'pointer' }}>
+      <div style={{ width: 42, height: 42, flex: 'none', borderRadius: 14, display: 'grid', placeItems: 'center', background: 'rgba(217,182,111,.13)', color: 'var(--gold)' }}><IAward size={22} /></div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <b style={{ fontSize: 16, fontWeight: 600 }}>إتقان حفظ السور</b>
+        <div className="muted" style={{ fontSize: 13 }}>
+          {counts.length
+            ? <>{counts.map(([g, c], i) => <span key={g}>{i ? ' · ' : ''}<span style={{ color: GRADE_COLORS[g] }}>{GRADE_NAMES[g]}</span> {ar(c)}</span>)}{ungraded ? ` · بلا تقدير ${ar(ungraded)}` : ''}</>
+            : `${ar(all.length)} سورة · تُقدَّر بعد مراجعتها في التطبيق`}
+        </div>
+      </div>
+      <IChevronLeft size={20} className="muted" />
+    </button>
+  );
+}
+
 /** O2: every memorized page colored by days since it was last revised; one row per Juz'. */
 function FreshnessMap({ st }: { st: Stats }) {
   const nav = useNav();
@@ -283,7 +310,7 @@ function SoraChips({ st }: { st: Stats }) {
 }
 
 type Filter = 'all' | 'm' | 'r';
-type Row = { key: string; kind: 'm' | 'r'; id: number; at: number; title: string; sub: string; dur: string; sub2: string; imported: boolean };
+type Row = { key: string; kind: 'm' | 'r'; id: number; at: number; title: string; sub: string; dur: string; sub2: string; imported: boolean; grade?: Grade | null };
 
 function Sessions({ st }: { st: Stats }) {
   const nav = useNav();
@@ -303,7 +330,7 @@ function Sessions({ st }: { st: Stats }) {
         out.push({
           key: 'r' + r.id, kind: 'r', id: r.id!, at: r.at, imported: !!r.imported,
           title: `مراجعة ${ar(r.start)}–${ar(r.end)}`, sub: `${firstSoraOfPage(r.start).name} · ${dateTime(r.at, st.now)}`,
-          dur: dur(r.sec), sub2: `${durShort(r.sec / r.pages.length)} للصفحة`,
+          dur: dur(r.sec), sub2: `${durShort(r.sec / r.pages.length)} للصفحة`, grade: r.imported ? undefined : sessionGrade(r.pages),
         });
     return out.sort((a, b) => b.at - a.at);
   }, [f, st]);
@@ -328,7 +355,7 @@ function Sessions({ st }: { st: Stats }) {
               {s.kind === 'r' ? <IRevise size={20} /> : <IBook size={20} />}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <b style={{ fontWeight: 600, fontSize: 15 }}>{s.title}</b> {s.imported && <span className="tag">مستورد</span>}
+              <b style={{ fontWeight: 600, fontSize: 15 }}>{s.title}</b> {s.imported && <span className="tag">مستورد</span>}{s.grade !== undefined && <> <GradeBadge g={s.grade} size={11} /></>}
               <div className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.sub}</div>
             </div>
             <div className="tnum" style={{ textAlign: 'left', fontSize: 14 }}>

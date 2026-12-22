@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AyahFrame, ICheck, IDownload, IRevise, ISearch, ITable, ITrash, IUpload, Ring, IInfo } from '../components/icons';
+import { GradeBadge, MasterySheet, MasterySoraSheet } from '../components/Mastery';
+import { pageMastery, soraMastery } from '../lib/mastery';
 import { CloseBtn, Confirm, Sheet, useNav, useStats, type SheetSpec } from '../components/ui';
 import { useActive } from '../lib/active';
 import { exportCsv, exportJson, restoreBackup, validateBackup, type BackupFile } from '../lib/backup';
@@ -19,6 +21,8 @@ export function SheetHost({ spec }: { spec: SheetSpec }) {
     case 'rev': return <RevEdit id={spec.id} />;
     case 'settings': return <Settings />;
     case 'import': return <ImportSheet />;
+    case 'mastery': return <MasterySheet />;
+    case 'masterySora': return <MasterySoraSheet n={spec.n} />;
   }
 }
 
@@ -65,6 +69,7 @@ function PageDetail({ page }: { page: number }) {
       <div className="gl" style={{ borderRadius: 18, padding: '12px 14px' }}>
         <div className="kv" style={{ fontSize: 13 }}>
           <b style={{ fontWeight: 600 }}>أخطاء آخر مراجعة</b>
+          {last && last.mistakes && <GradeBadge g={pageMastery(st, page).grade} size={12} />}
           {last && !last.mistakes && <span className="muted">جلسة مستوردة بلا أخطاء</span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 6, marginTop: 8, textAlign: 'center' }}>
@@ -125,6 +130,7 @@ function SoraDetail({ n }: { n: number }) {
   const { rev } = useActive();
   const sora = soras[n - 1];
   const ss = soraStats(st, sora);
+  const mast = soraMastery(st, sora);
   const lastFull = ss.fullRevisions[0];
   const pages = [];
   for (let p = sora.start; p <= sora.end; p++) pages.push(p);
@@ -151,6 +157,11 @@ function SoraDetail({ n }: { n: number }) {
       </div>
 
       <div className="gl list" style={{ borderRadius: 20 }}>
+        {mast.pages.length > 0 && (
+          <button className="li kv row-press" onClick={() => nav.open({ t: 'masterySora', n })} style={{ width: '100%', background: 'none', border: 0, borderBottom: '1px solid rgba(255,255,255,.06)', cursor: 'pointer', font: 'inherit' }}>
+            <span className="muted">درجة الإتقان</span><GradeBadge g={mast.grade} />
+          </button>
+        )}
         <div className="li kv"><span className="muted">جلسات المراجعة</span><b>{ar(ss.sessions.length)}</b></div>
         <div className="li kv"><span className="muted">متوسط زمن الصفحة (آخر جلسة)</span><b>{ss.lastAvg === null ? '—' : durShort(ss.lastAvg)}</b></div>
         <div className="li kv">

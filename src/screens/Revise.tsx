@@ -5,6 +5,8 @@ import { active, useActive, type ActiveRev } from '../lib/active';
 import { db, MISTAKE_CHIP, MISTAKE_TYPES } from '../lib/db';
 import { ar, dur, pagesPhrase, toWestern } from '../lib/format';
 import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, soraNamesOnPage, soras } from '../lib/quran';
+import { GradeBadge } from '../components/Mastery';
+import { GRADE_COLORS, GRADE_NAMES, groupGrade, pageGrade, type Grade } from '../lib/mastery';
 import { canRevise, defaultRange, memorizedInSora, soraRange, sumMistakes } from '../lib/stats';
 
 export default function Revise() {
@@ -207,6 +209,8 @@ function ReviseSession({ rev }: { rev: ActiveRev }) {
     nav.setTab('home');
   };
 
+  const pageGrades = rev.pages.map((p) => pageGrade(Math.round(p.sec), p.m));
+  const rangeGrade = groupGrade(pageGrades);
   const by = sumMistakes(rev.pages.map((p) => ({ mistakes: p.m })));
   const mx = Math.max(1, ...by);
   const slow = rev.pages.reduce((a, x) => (x.sec > a.sec ? x : a), rev.pages[0]);
@@ -263,7 +267,19 @@ function ReviseSession({ rev }: { rev: ActiveRev }) {
           <div className="gl slide" style={{ padding: '16px 18px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
               <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(61,220,151,.15)', color: 'var(--green)', display: 'grid', placeItems: 'center' }}><ICheck size={22} /></div>
-              <b style={{ fontSize: 18 }}>وصلت لنهاية النطاق</b>
+              <b style={{ fontSize: 18, flex: 1 }}>وصلت لنهاية النطاق</b>
+            </div>
+            <div style={{ padding: '10px 12px', borderRadius: 16, background: 'rgba(255,255,255,.05)', marginBottom: 8 }}>
+              <div className="kv" style={{ alignItems: 'center' }}>
+                <span className="muted" style={{ fontSize: 13 }}>درجة إتقان النطاق</span>
+                <GradeBadge g={rangeGrade} size={15} />
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px', fontSize: 12, marginTop: 6 }}>
+                {([3, 2, 1, 0] as Grade[]).map((g) => {
+                  const c = pageGrades.filter((x) => x === g).length;
+                  return c ? <span key={g}><span style={{ color: GRADE_COLORS[g] }}>{GRADE_NAMES[g]}</span> {pagesPhrase(c)}</span> : null;
+                })}
+              </div>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8, marginBottom: 12 }}>
               <Stat v={dur(total)} l="الوقت الكلي" />

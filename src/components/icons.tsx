@@ -47,6 +47,7 @@ export const IUpload = (p: P) => <Svg sw={1.7} {...p}><path d="M12 15V4M7.5 8.5L
 export const IDownload = (p: P) => <Svg sw={1.7} {...p}><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 14v5h14v-5" /></Svg>;
 export const ITable = (p: P) => <Svg sw={1.7} {...p}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 10h16M4 15h16M10 10v10" /></Svg>;
 export const ITrash = (p: P) => <Svg sw={1.8} {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></Svg>;
+export const IAward = (p: P) => <Svg sw={1.7} {...p}><circle cx="12" cy="9" r="5.5" /><path d="M8.5 13.5L7 21l5-2.6L17 21l-1.5-7.5" /></Svg>;
 export const ISearch = (p: P) => <Svg sw={1.8} size={18} {...p}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></Svg>;
 
 /** The four mistake-type icons, in MISTAKE_TYPES order. */
