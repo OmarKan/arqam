@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AyahFrame, ICheck, IDownload, IRevise, ISearch, ITable, ITrash, IUpload, Ring, IInfo } from '../components/icons';
 import { GradeBadge, MasterySheet, MasterySoraSheet } from '../components/Mastery';
-import { pageMastery, soraMastery } from '../lib/mastery';
+import { pageMastery, revisedColor, soraMastery } from '../lib/mastery';
 import { CloseBtn, Confirm, Sheet, useNav, useStats, type SheetSpec } from '../components/ui';
 import { useActive } from '../lib/active';
 import { exportCsv, exportJson, restoreBackup, validateBackup, type BackupFile } from '../lib/backup';
@@ -131,7 +131,8 @@ function SoraDetail({ n }: { n: number }) {
   const sora = soras[n - 1];
   const ss = soraStats(st, sora);
   const mast = soraMastery(st, sora);
-  const lastFull = ss.fullRevisions[0];
+  const lastFull = mast.lastWhole;
+  const fullAgo = lastFull ? daysBetween(lastFull.at, st.now) : null;
   const pages = [];
   for (let p = sora.start; p <= sora.end; p++) pages.push(p);
   const canRevise = ss.memorized > 0 && sora.end >= FIRST_REVISION_PAGE;
@@ -166,7 +167,7 @@ function SoraDetail({ n }: { n: number }) {
         <div className="li kv"><span className="muted">متوسط زمن الصفحة (آخر جلسة)</span><b>{ss.lastAvg === null ? '—' : durShort(ss.lastAvg)}</b></div>
         <div className="li kv">
           <span className="muted">آخر مراجعة كاملة</span>
-          <b>{lastFull ? <>{dateLabel(lastFull.at, st.now)} · <span className="gold">{daysAgo(daysBetween(lastFull.at, st.now))}</span></> : '—'}</b>
+          <b>{lastFull ? <>{dateLabel(lastFull.at, st.now)} · <span style={{ color: revisedColor(fullAgo) }}>{daysAgo(fullAgo!)}</span>{lastFull.sessions.length > 1 ? <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}> · {ar(lastFull.sessions.length)} جلسات</span> : null}</> : <span style={{ color: revisedColor(null) }}>لم تراجع كاملة</span>}</b>
         </div>
       </div>
 

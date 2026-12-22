@@ -1,4 +1,4 @@
-import { GRADE_COLORS, GRADE_NAMES, masteryByJuz, mistakeCount, soraMastery, type Grade } from '../lib/mastery';
+import { revisedColor, GRADE_COLORS, GRADE_NAMES, masteryByJuz, mistakeCount, soraMastery, type Grade } from '../lib/mastery';
 import { ar, dateLabel, daysAgo, daysBetween, durShort } from '../lib/format';
 import { soras, soraNamesOnPage } from '../lib/quran';
 import { CloseBtn, Sheet, useNav, useStats } from './ui';
@@ -56,7 +56,7 @@ export function MasterySheet() {
                   <div><GradeBadge g={m.grade} size={12} /></div>
                   <div className="muted" style={{ fontSize: 12, lineHeight: 1.4 }}>
                     {m.complete ? 'آخر مراجعة كاملة' : 'آخر مراجعة لكل المحفوظ'}
-                    <div style={{ color: ago === null ? 'var(--gold)' : ago <= 7 ? 'var(--green)' : 'var(--gold)' }}>
+                    <div style={{ color: revisedColor(ago) }}>
                       {m.lastWhole ? (ago! <= 1 ? daysAgo(ago!) : `${dateLabel(m.lastWhole.at, st.now)} · ${daysAgo(ago!)}`) : 'لم تراجع كاملة'}
                     </div>
                   </div>

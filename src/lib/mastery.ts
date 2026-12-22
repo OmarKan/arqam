@@ -1,6 +1,46 @@
 import type { Mistakes, Revision } from './db';
 import { FIRST_REVISION_PAGE, soras, juzOfPage, type Sora } from './quran';
 import type { Stats } from './stats';
+import { daysBetween } from './format';
+
+/** Days allowed between the first and last of the sessions that together cover a Sora. */
+export const WHOLE_WINDOW_DAYS = 5;
+
+export interface WholeRevision {
+  /** The last of the covering sessions. */
+  at: number;
+  /** The covering sessions, newest first. */
+  sessions: Revision[];
+}
+
+/**
+ * When a set of pages (a Sora's memorized pages) was last revised in full (Omar, 22 Dec 2026):
+ * one session or several, as long as every page was revised within 5 days of the last of them.
+ * Returns the newest such time, or null.
+ */
+export function lastRevised(st: Stats, pages: number[]): WholeRevision | null {
+  if (!pages.length) return null;
+  const set = new Set(pages);
+  const candidates = st.revisionsDesc.filter((r) => r.pages.some((p) => set.has(p.page)));
+  for (const t of candidates) {
+    const used = new Set<Revision>();
+    let ok = true;
+    for (const page of pages) {
+      const hit = st.revsByPage.get(page)?.find((pr) => pr.rev.at <= t.at);
+      if (!hit || daysBetween(hit.rev.at, t.at) > WHOLE_WINDOW_DAYS) { ok = false; break; }
+      used.add(hit.rev);
+    }
+    if (ok) return { at: t.at, sessions: [...used].sort((a, b) => b.at - a.at) };
+  }
+  return null;
+}
+
+/** Color for how long ago a Sora was last revised in full: ≤ 30 days green, ≤ 60 orange, else red. */
+export function revisedColor(days: number | null): string {
+  if (days === null || days > 60) return 'var(--red)';
+  if (days > 30) return '#f0a35e';
+  return 'var(--green)';
+}
 
 /**
  * درجة الإتقان (Omar, 22 Dec 2026). 3 متقن, 2 ممتاز, 1 جيد, 0 ضعيف.
@@ -66,8 +106,8 @@ export interface SoraMastery {
   pages: PageMastery[];
   graded: number;
   grade: Grade | null;
-  /** The last session that covered every memorized page of the Sora. */
-  lastWhole: Revision | null;
+  /** When every memorized page of the Sora was last revised, within 5 days (see lastRevised). */
+  lastWhole: WholeRevision | null;
   complete: boolean;
 }
 
@@ -79,10 +119,7 @@ export function soraMastery(st: Stats, sora: Sora): SoraMastery {
     all++;
     if (p >= FIRST_REVISION_PAGE) pages.push(pageMastery(st, p));
   }
-  const first = pages[0]?.page;
-  const last = pages[pages.length - 1]?.page;
-  const lastWhole =
-    first === undefined ? null : st.revisionsDesc.find((r) => r.start <= first && r.end >= last!) ?? null;
+  const lastWhole = lastRevised(st, pages.map((p) => p.page));
   return {
     sora,
     pages,

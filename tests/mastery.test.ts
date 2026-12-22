@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Mistakes, Revision } from '../src/lib/db';
-import { groupGrade, masteryByJuz, pageGrade, sessionGrade, soraMastery } from '../src/lib/mastery';
+import { groupGrade, lastRevised, revisedColor, masteryByJuz, pageGrade, sessionGrade, soraMastery } from '../src/lib/mastery';
 import { soras } from '../src/lib/quran';
 import { computeStats } from '../src/lib/stats';
 
@@ -52,12 +52,12 @@ describe('Sora mastery', () => {
     const y = soraMastery(st, yusuf);
     expect(y.pages.map((p) => p.page)).toEqual([235]);
     expect(y.grade).toBe(3);
-    expect(y.lastWhole?.id).toBe(2);
+    expect(y.lastWhole?.at).toBe(6000);
     const hud = soraMastery(st, soras[10]);
     expect(hud.pages).toHaveLength(15);
     expect(hud.pages[14].grade).toBe(3); // page 235 from the newer session
     expect(hud.grade).toBe(0);
-    expect(hud.lastWhole?.id).toBe(1);
+    expect(hud.lastWhole?.at).toBe(6000); // 221–235 then 235 the same day
   });
   it('leaves imported sessions ungraded', () => {
     const st = computeStats(mems, [rev(1, 221, 235, 5000, 50, null)], 9000);
@@ -72,5 +72,26 @@ describe('Sora mastery', () => {
   });
   it('grades a session range', () => {
     expect(sessionGrade([{ sec: 50, mistakes: M(0) }, { sec: 54, mistakes: M(1) }])).toBe(2);
+  });
+
+  it('counts a Sora revised over sessions within 5 days', () => {
+    const D = 86400000, t0 = new Date(2026, 11, 1, 12).getTime();
+    const hudPages = Array.from({ length: 15 }, (_, i) => 221 + i);
+    const st1 = computeStats(mems, [rev(1, 221, 228, t0, 50, 0), rev(2, 229, 235, t0 + 5 * D, 50, 0)], t0 + 9 * D);
+    const w = lastRevised(st1, hudPages);
+    expect(w?.at).toBe(t0 + 5 * D);
+    expect(w?.sessions.map((r) => r.id)).toEqual([2, 1]);
+    const st2 = computeStats(mems, [rev(1, 221, 228, t0, 50, 0), rev(2, 229, 235, t0 + 6 * D, 50, 0)], t0 + 9 * D);
+    expect(lastRevised(st2, hudPages)).toBeNull();
+    // an older full session still counts when the newer partial one can't complete it
+    const st3 = computeStats(mems, [rev(1, 221, 235, t0, 50, 0), rev(2, 229, 235, t0 + 8 * D, 50, 0)], t0 + 9 * D);
+    expect(lastRevised(st3, hudPages)?.at).toBe(t0);
+  });
+  it('colors the age', () => {
+    expect(revisedColor(30)).toBe('var(--green)');
+    expect(revisedColor(31)).toBe('#f0a35e');
+    expect(revisedColor(60)).toBe('#f0a35e');
+    expect(revisedColor(61)).toBe('var(--red)');
+    expect(revisedColor(null)).toBe('var(--red)');
   });
 });

@@ -3,11 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { IAward, ICalendar, IBook, IChevronLeft, IPages, IRevise, ISettings, IShield, Ring, Star, Pattern, ICheck } from '../components/icons';
 import { Glow, useNav, useStats } from '../components/ui';
 import { GradeBadge } from '../components/Mastery';
-import { GRADE_COLORS, GRADE_NAMES, masteryByJuz, sessionGrade, type Grade } from '../lib/mastery';
+import { GRADE_COLORS, GRADE_NAMES, masteryByJuz, revisedColor, soraMastery, sessionGrade, type Grade } from '../lib/mastery';
 import { getMeta } from '../lib/db';
 import { ar, dateLabel, dateTime, daysAgo, daysBetween, dur, durShort, headerDate, pagesPhrase, pagesWord, pct, timeLabel } from '../lib/format';
 import { FIRST_REVISION_PAGE, firstSoraOfPage, juzRange, soraNamesOnPage, soras, TOTAL_PAGES } from '../lib/quran';
-import { currentJuz, currentSora, freshness, memorizedInSora, pageAge, soraStats, type Stats } from '../lib/stats';
+import { currentJuz, currentSora, freshness, memorizedInSora, pageAge, type Stats } from '../lib/stats';
 
 export default function Home() {
   const st = useStats();
@@ -281,8 +281,8 @@ function SoraChips({ st }: { st: Stats }) {
       <div className="rise d1" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {list.slice(0, 20).map((s) => {
           const have = memorizedInSora(st, s);
-          const ss = s === cur ? null : soraStats(st, s);
-          const lastFull = ss?.fullRevisions[0];
+          const lastFull = s === cur ? null : soraMastery(st, s).lastWhole;
+          const fullAgo = lastFull ? daysBetween(lastFull.at, st.now) : null;
           return (
             <button key={s.n} className="gl press" onClick={() => nav.open({ t: 'sora', n: s.n })}
               style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px 8px 14px', borderRadius: 18, color: 'var(--text)', cursor: 'pointer' }}>
@@ -296,8 +296,8 @@ function SoraChips({ st }: { st: Stats }) {
                 {s === cur ? (
                   <span className="muted" style={{ fontSize: 12 }}>{ar(have)} / {ar(s.pages)}</span>
                 ) : (
-                  <span style={{ fontSize: 12, color: lastFull && daysBetween(lastFull.at, st.now) <= 7 ? 'var(--green)' : 'var(--gold)' }}>
-                    {lastFull ? `كاملة ${daysAgo(daysBetween(lastFull.at, st.now))}` : 'لم تراجع كاملة'}
+                  <span style={{ fontSize: 12, color: revisedColor(fullAgo) }}>
+                    {lastFull ? `كاملة ${daysAgo(fullAgo!)}` : 'لم تراجع كاملة'}
                   </span>
                 )}
               </span>
