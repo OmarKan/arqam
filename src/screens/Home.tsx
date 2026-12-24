@@ -6,7 +6,7 @@ import { GradeBadge } from '../components/Mastery';
 import { GRADE_COLORS, GRADE_NAMES, masteryByJuz, revisedColor, soraMastery, sessionGrade, type Grade } from '../lib/mastery';
 import { getMeta } from '../lib/db';
 import { ar, dateLabel, dateTime, daysAgo, daysBetween, dur, durShort, headerDate, pagesPhrase, pagesWord, pct, timeLabel } from '../lib/format';
-import { FIRST_REVISION_PAGE, firstSoraOfPage, juzRange, soraNamesOnPage, soras, TOTAL_PAGES } from '../lib/quran';
+import { FIRST_REVISION_PAGE, firstSoraOfPage, mainSoraOfRange, juzRange, soraNamesOnPage, soras, TOTAL_PAGES } from '../lib/quran';
 import { currentJuz, currentSora, freshness, memorizedInSora, pageAge, type Stats } from '../lib/stats';
 
 export default function Home() {
@@ -329,7 +329,7 @@ function Sessions({ st }: { st: Stats }) {
       for (const r of st.revisionsDesc)
         out.push({
           key: 'r' + r.id, kind: 'r', id: r.id!, at: r.at, imported: !!r.imported,
-          title: `مراجعة ${ar(r.start)}–${ar(r.end)}`, sub: `${firstSoraOfPage(r.start).name} · ${dateTime(r.at, st.now)}`,
+          title: `مراجعة ${ar(r.start)}–${ar(r.end)}`, sub: `${mainSoraOfRange(r.start, r.end).name} · ${dateTime(r.at, st.now)}`,
           dur: dur(r.sec), sub2: `${durShort(r.sec / r.pages.length)} للصفحة`, grade: r.imported ? undefined : sessionGrade(r.pages, st.mastery),
         });
     return out.sort((a, b) => b.at - a.at);

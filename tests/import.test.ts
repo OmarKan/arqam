@@ -122,3 +122,12 @@ describe('picking a Sora for revision', () => {
     expect(soraRange(st, soras[0]).start).toBe(2);
   });
 });
+
+describe('main Sora of a range', () => {
+  it('picks the Sora with the most pages', async () => {
+    const { mainSoraOfRange } = await import('../src/lib/quran');
+    expect(mainSoraOfRange(187, 207).name).toBe('التوبة'); // starts in الأنفال
+    expect(mainSoraOfRange(221, 235).name).toBe('هود'); // 221 is shared with يونس
+    expect(mainSoraOfRange(235, 236).name).toBe('يوسف'); // 235 is shared with هود
+  });
+});

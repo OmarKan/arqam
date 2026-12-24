@@ -27,6 +27,18 @@ export function sorasOnPage(page: number): Sora[] {
   return byPage[clampPage(page)];
 }
 
+/**
+ * The Sora with the most pages in a range (Omar, 24 Dec 2026); a shared page counts for each
+ * Sora on it, and a tie goes to the earlier Sora.
+ */
+export function mainSoraOfRange(start: number, end: number): Sora {
+  const count = new Map<Sora, number>();
+  for (let p = clampPage(start); p <= clampPage(end); p++) for (const s of byPage[p]) count.set(s, (count.get(s) ?? 0) + 1);
+  let best = byPage[clampPage(start)][0];
+  for (const [s, c] of count) if (c > count.get(best)! || (c === count.get(best)! && s.n < best.n)) best = s;
+  return best;
+}
+
 /** The Sora of the page's first line (Q17). */
 export function firstSoraOfPage(page: number): Sora {
   return byPage[clampPage(page)][0];

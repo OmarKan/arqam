@@ -9,7 +9,7 @@ import { exportCsv, exportJson, restoreBackup, validateBackup, type BackupFile }
 import { db, getMeta, MISTAKE_SHORT, setMeta, type Mistakes, type Revision } from '../lib/db';
 import { ar, dateLabel, dateTime, daysAgo, daysBetween, dur, durShort, fullDate, pagesPhrase, parseDur, timeLabel, toWestern } from '../lib/format';
 import { detectSheet, importSheet, type ImportResult, type SheetKind } from '../lib/importSheet';
-import { FIRST_REVISION_PAGE, firstSoraOfPage, juzOfPage, soraNamesOnPage, soras, sorasOnPage, TOTAL_PAGES } from '../lib/quran';
+import { FIRST_REVISION_PAGE, firstSoraOfPage, mainSoraOfRange, juzOfPage, soraNamesOnPage, soras, sorasOnPage, TOTAL_PAGES } from '../lib/quran';
 import { computeStats, defaultRange, memorizedInSora, soraRange, soraStats } from '../lib/stats';
 
 export function SheetHost({ spec }: { spec: SheetSpec }) {
@@ -428,7 +428,7 @@ function RevEdit({ id }: { id: number }) {
           <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', background: 'rgba(217,182,111,.13)', color: 'var(--gold)' }}><IRevise size={22} /></div>
           <div style={{ flex: 1 }}>
             <h2 id="re-t" style={{ fontSize: 20 }}>جلسة مراجعة</h2>
-            <div className="muted" style={{ fontSize: 13 }}>{firstSoraOfPage(r.start).name}{r.imported ? ' · مستوردة من جدولك' : ''}</div>
+            <div className="muted" style={{ fontSize: 13 }}>{mainSoraOfRange(r.start, r.end).name}{r.imported ? ' · مستوردة من جدولك' : ''}</div>
           </div>
           <CloseBtn onClick={nav.close} />
         </div>
